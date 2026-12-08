@@ -1,7 +1,7 @@
 """
 src/compare.py
-Analisis sensitivitas jumlah cluster (3.1.4): membandingkan K = 3 dengan K
-lain memakai prosedur yang sama persis dengan notebook:
+Analisis sensitivitas jumlah cluster (3.1.4): membandingkan K = 2 (model utama)
+dengan K = 3 memakai prosedur yang sama persis dengan notebook:
 
   - K-Means pada PER_z dan PBV_z, n_init=50, random_state=42
   - pelabelan 3.1.6: skor cluster = rata-rata koordinat centroid; skor
@@ -10,7 +10,7 @@ lain memakai prosedur yang sama persis dengan notebook:
     stratified (random_state=42), n_estimators=100, class_weight="balanced",
     tanpa penyetelan hiperparameter
 
-Untuk K = 3 hasil di sini identik dengan notebook; itu sekaligus menjadi
+Untuk K = 2 hasil di sini identik dengan model utama; itu sekaligus menjadi
 bukti bahwa prosedur untuk K lain setara.
 """
 from __future__ import annotations

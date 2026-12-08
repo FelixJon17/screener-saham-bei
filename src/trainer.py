@@ -4,7 +4,7 @@ Menjalankan prosedur notebook langsung di aplikasi (tanpa berkas hasil).
 
 Langkahnya sama dengan 535230119_SkripsiFelix.ipynb: koreksi sektor, buang
 nilai kosong, (konfigurasi "positif") buang PER/PBV <= 0, winsorizing, Z-score
-per sektor, evaluasi K = 2..6, K-Means K = 3 (n_init=50), pelabelan 3.1.6,
+per sektor, evaluasi K = 2..6, K-Means K = 2 (n_init=50), pelabelan 3.1.6,
 lalu Random Forest (n_estimators=100, class_weight="balanced") pada ROE/DER
 dengan split 80:20 stratified. Pada dataset penelitian hasilnya identik dengan
 notebook.
@@ -152,7 +152,7 @@ def compute(df: pd.DataFrame, data_mode: str = config.DATA_POSITIF) -> Hasil:
                       "Silhouette": silhouette_score(X_k, km.labels_),
                       "DBI": davies_bouldin_score(X_k, km.labels_)})
 
-    kmeans = KMeans(n_clusters=3, n_init=config.KMEANS_N_INIT,
+    kmeans = KMeans(n_clusters=config.K_CLUSTER, n_init=config.KMEANS_N_INIT,
                     random_state=config.RANDOM_STATE).fit(X_k)
     label, _ = compare.label_clusters(kmeans.cluster_centers_)
     d["cluster"] = kmeans.labels_

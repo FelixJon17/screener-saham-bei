@@ -50,6 +50,8 @@ WINSOR_PERCENTILE = 95          # upper-only, market-wide (PER/PBV, lalu ROE/DER
 WINSOR_LOWER_PERCENTILE = 5     # batas bawah, hanya untuk konfigurasi data "semua"
 ZSCORE_DDOF = 1
 K_RANGE_NOTEBOOK = "2–6"
+K_CLUSTER = 2                   # K model utama: Silhouette Score tertinggi dari K = 2..6
+K_PEMBANDING = 3                # K pembanding pada analisis sensitivitas (3.1.4)
 KMEANS_N_INIT = 50
 RANDOM_STATE = 42
 
@@ -72,11 +74,12 @@ IDX_IC_SECTORS = [
     "Transportation & Logistic",
 ]
 
-# Label persis seperti di notebook (pelabelan 3.1.6)
+# Label persis seperti di notebook (pelabelan 3.1.6). Model utama (K = 2) hanya
+# membentuk Rendah dan Tinggi; Sedang muncul pada K pembanding (K = 3).
 LABEL_LOW = "Valuasi Relatif Rendah"
 LABEL_MID = "Valuasi Relatif Sedang"
 LABEL_HIGH = "Valuasi Relatif Tinggi"
-LABEL_ORDER = [LABEL_LOW, LABEL_MID, LABEL_HIGH]
+LABEL_ORDER = [LABEL_LOW, LABEL_HIGH]
 
 # --------------------------------------------------------------------------
 # Aplikasi
@@ -155,8 +158,8 @@ COLOR_FALLBACK = MUTED
 COLOR_PRIMARY = ROYAL
 
 # Label operasional (batasan rancangan butir 8–9 dan Spesifikasi 1.5): kategori
-# relatif rendah, sedang, tinggi dibaca sebagai undervalue, fair value, overvalue.
-# Bukan hasil perbandingan nilai intrinsik.
+# relatif rendah dan tinggi dibaca sebagai undervalue dan overvalue (sedang = fair
+# value, hanya pada K pembanding). Bukan hasil perbandingan nilai intrinsik.
 LABEL_OPS = {
     LABEL_LOW: "Undervalue",
     LABEL_MID: "Fair Value",
@@ -166,7 +169,6 @@ LABEL_SHORT = {k: f"{k.replace('Valuasi ', '')} ({v})" for k, v in LABEL_OPS.ite
 # Nama ringkas untuk sumbu grafik dan matriks (Rendah / Sedang / Tinggi)
 LABEL_TINY = {k: k.replace("Valuasi Relatif ", "") for k in LABEL_OPS}
 LABEL_DESC = {
-    LABEL_LOW: "PER dan PBV di bawah rata-rata sektor.",
-    LABEL_MID: "Sinyal campuran: umumnya PER tinggi, PBV setara sektor.",
-    LABEL_HIGH: "PER dan PBV di atas rata-rata sektor.",
+    LABEL_LOW: "Umumnya PER dan PBV di sekitar atau di bawah rata-rata sektor.",
+    LABEL_HIGH: "PER, PBV, atau keduanya jauh di atas rata-rata sektor.",
 }

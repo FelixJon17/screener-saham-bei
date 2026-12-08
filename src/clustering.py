@@ -90,7 +90,8 @@ def build(table: pd.DataFrame, km: KMeans) -> ClusterResult:
     notes = [
         "Aturan pelabelan (3.1.6): skor tiap cluster = rata-rata koordinat centroid "
         "(Z-PER dan Z-PBV). Skor terendah → Valuasi Relatif Rendah, skor tertinggi → "
-        "Valuasi Relatif Tinggi, di antaranya → Valuasi Relatif Sedang.",
+        "Valuasi Relatif Tinggi"
+        + (", di antaranya → Valuasi Relatif Sedang." if km.n_clusters > 2 else "."),
     ]
     for cid, r in centroids.iterrows():
         skor = (r[ZCOLS[0]] + r[ZCOLS[1]]) / 2

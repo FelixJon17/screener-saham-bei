@@ -13,13 +13,13 @@ PYTHON/
 └── app.py, config.py, src/, views/, ...   aplikasi screener
 ```
 
-Aplikasi **menghitung seluruh hasil langsung dari dataset** dengan prosedur yang sama dengan notebook (`src/trainer.py`): pra-pemrosesan, Z-score per sektor, evaluasi K = 2–6, K-Means K = 3, pelabelan, dan Random Forest. Tidak ada berkas hasil perantara (Excel/joblib). Hasil dihitung sekali (±3–5 detik) lalu disimpan di cache. Angka di aplikasi identik dengan notebook:
+Aplikasi **menghitung seluruh hasil langsung dari dataset** dengan prosedur yang sama dengan notebook (`src/trainer.py`): pra-pemrosesan, Z-score per sektor, evaluasi K = 2–6, K-Means K = 2, pelabelan, dan Random Forest. Tidak ada berkas hasil perantara (Excel/joblib). Hasil dihitung sekali (±3–5 detik) lalu disimpan di cache. Angka di aplikasi identik dengan notebook:
 
 | | Notebook | Aplikasi |
 |---|---|---|
-| Silhouette / DBI (K = 3) | 0,6559 / 0,8104 | 0,6559 / 0,8104 |
-| Accuracy / F1-macro RF (data uji) | 0,7381 / 0,5538 | 0,7381 / 0,5538 |
-| Jumlah per label | 507 / 54 / 66 | 507 / 54 / 66 |
+| Silhouette / DBI (K = 2) | 0,6836 / 0,7842 | 0,6836 / 0,7842 |
+| Accuracy / F1-macro RF (data uji) | 0,7619 / 0,5714 | 0,7619 / 0,5714 |
+| Jumlah per label (Rendah / Tinggi) | 521 / 106 | 521 / 106 |
 
 ## Konfigurasi data
 
@@ -96,6 +96,5 @@ python export_results.py --data semua        # seluruh data
 ## Catatan
 
 - **Versi scikit-learn.** Gunakan versi yang sama dengan notebook (`scikit-learn>=1.9,<1.10`, sesuai `requirements.txt`) agar hasil identik.
-- **Pemilihan K = 3** mengikuti proposal 3.1.4: dipakai karena Silhouette 0,6559 ≥ 0,51, walaupun Silhouette terbaik di K = 2 dan DBI terbaik di K = 4. Keduanya ditampilkan sebagai analisis sensitivitas di Evaluasi Model.
-- **Label "Valuasi Relatif Sedang"** pada dataset penelitian berisi saham dengan PER sangat tinggi (median 128,6) tetapi PBV mendekati rata-rata sektor.
+- **Pemilihan K = 2** mengikuti Silhouette Score tertinggi dari K = 2–6 (0,6836 ≥ 0,51), walaupun siku Elbow dan DBI terbaik ada di K = 4. Kategorinya Valuasi Relatif Rendah dan Valuasi Relatif Tinggi. K = 3 (dengan tambahan Relatif Sedang) ditampilkan sebagai pembanding di Evaluasi Model, bagian Analisis Sensitivitas K. Kedua nilai diatur lewat `K_CLUSTER` dan `K_PEMBANDING` di `config.py`.
 - Sesi login disimpan sebagai cookie bertanda tangan HMAC selama 7 hari (diset lewat JavaScript, bukan HttpOnly), tanpa HTTPS bawaan dan tanpa pemulihan kata sandi lewat surel.

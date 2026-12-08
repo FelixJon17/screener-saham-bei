@@ -22,6 +22,7 @@ import numpy as np
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
+from plotly.subplots import make_subplots
 import streamlit as st
 
 import config
@@ -31,7 +32,6 @@ FMT_METRIK = {"WCSS": "{:.2f}", "Cluster terkecil (saham)": "{:.0f}",
               "Kelas terkecil di data uji": "{:.0f}"}
 
 WARNA_TERBAIK = "#E08A00"
-K_PEMBANDING = 4    # analisis sensitivitas: saran Elbow dan DBI
 # Profil cluster: variabel hasil winsorizing yang dibandingkan antar-kategori.
 PROFIL_VAR = {"PER": "PER_w", "PBV": "PBV_w", "ROE": f"{config.COL_ROE}_w",
               "DER": f"{config.COL_DER}_w"}
@@ -80,7 +80,9 @@ def _view_kmeans(p) -> None:
     else:
         sil_k = ev.loc[ev["k"] == reco["dipakai"], "Silhouette Score"]
         if len(sil_k) and sil_k.iat[0] >= 0.51:
-            st.info(f"K = {reco['dipakai']} dipakai (Silhouette {sil_k.iat[0]:.4f} ≥ 0,51). "
+            alasan = ("karena Silhouette Score-nya tertinggi "
+                      if reco["silhouette"] == reco["dipakai"] else "")
+            st.info(f"K = {reco['dipakai']} dipakai {alasan}({sil_k.iat[0]:.4f} ≥ 0,51). "
                     f"Saran metrik: Elbow K = {reco['elbow']} · Silhouette K = "
                     f"{reco['silhouette']} · DBI K = {reco['dbi']}.", icon=":material/insights:")
         elif len(sil_k):
@@ -110,7 +112,9 @@ def _view_kmeans(p) -> None:
 
     with st.container(border=True):
         st.markdown("**Profil Centroid**")
-        ui.table(p.clu.centroids_z.round(4), width="stretch")
+        cen = p.clu.centroids_z.set_index("Kategori").reindex(config.LABEL_ORDER).reset_index()
+        cen.index = pd.RangeIndex(1, len(cen) + 1, name="Cluster")
+        ui.table(cen[["Kategori", "Jumlah Anggota", "Z_PER", "Z_PBV"]].round(4), width="stretch")
         st.caption(p.clu.label_notes[0])
 
     _profil_cluster(p)
@@ -222,6 +226,87 @@ def _profil_cluster(p) -> None:
                    f"{len(d)} saham (bukan per sektor) agar keempat variabel dapat dibandingkan "
                    "pada satu sumbu; 0 = rata-rata seluruh saham. Arahkan kursor untuk melihat "
                    "median nilai aslinya.")
+
+    _profil_detail(p, kategori)
+
+
+# Variabel profil: nama tampilan -> kolom nilai asli pada tabel hasil
+PROFIL_ASLI = {"PER": config.COL_PER, "PBV": config.COL_PBV, "ROE (%)": config.COL_ROE,
+               "DER": config.COL_DER}
+
+
+def _profil_panel(df: pd.DataFrame, kategori: list[str]) -> go.Figure:
+    """Satu panel per variabel: median nilai asli setiap cluster."""
+    fig = make_subplots(rows=1, cols=4, subplot_titles=list(PROFIL_ASLI), horizontal_spacing=.06)
+    for j, (nama, kol) in enumerate(PROFIL_ASLI.items(), 1):
+        med = [df.loc[df["Kategori"] == k, kol].median() for k in kategori]
+        fig.add_bar(x=[f"Cluster {i}<br>{ui.tiny(k)}" for i, k in enumerate(kategori, 1)], y=med,
+                    marker=dict(color=[ui.color_of(k) for k in kategori], cornerradius=6),
+                    text=[ui.fmt_num(v) for v in med], textposition="outside", cliponaxis=False,
+                    showlegend=False, row=1, col=j,
+                    hovertemplate=f"%{{x}}<br>Median {nama}: %{{y:.2f}}<extra></extra>")
+        hi, lo = max(*med, 0), min(*med, 0)
+        pad = (hi - lo) * .2 or 1
+        fig.update_yaxes(range=[lo - pad if lo < 0 else 0, hi + pad], showticklabels=False,
+                         row=1, col=j)
+    fig = ui.style_fig(fig, 300, legend=False)
+    fig.update_layout(margin=dict(t=50, b=40, l=10, r=10))
+    return fig
+
+
+def _profil_detail(p, kategori: list[str]) -> None:
+    """Profiling setiap cluster: ringkasan, nilai tiap variabel, dan anggotanya."""
+    df = p.table
+    anggota = {k: df[df["Kategori"] == k] for k in kategori}
+
+    with st.container(border=True):
+        st.markdown("**Profil Setiap Cluster** · nilai asli PER, PBV, ROE, dan DER")
+        baris = []
+        for i, k in enumerate(kategori, 1):
+            g = anggota[k]
+            zp, zb = g["Z-PER (sektor)"] > 0, g["Z-PBV (sektor)"] > 0
+            baris.append({
+                "Cluster": i, "Kategori": ui.short(k), "Jumlah Saham": len(g),
+                "Proporsi": f"{len(g) / len(df) * 100:.1f}%",
+                "PER & PBV di atas sektor": int((zp & zb).sum()),
+                "Hanya PER di atas": int((zp & ~zb).sum()),
+                "Hanya PBV di atas": int((~zp & zb).sum()),
+                "Keduanya tidak di atas": int((~zp & ~zb).sum())})
+        st.html(ui.html_table(pd.DataFrame(baris), index=False))
+        st.caption("Empat kolom terakhir: jumlah saham menurut posisi PER dan PBV terhadap "
+                   "rata-rata sektornya.")
+
+        st.markdown("**Median setiap variabel per cluster**")
+        ui.chart(_profil_panel(df, kategori), "profil_variabel_per_cluster", width="stretch")
+
+        st.markdown("**Tabel profil variabel**")
+        isi = []
+        for nama, kol in PROFIL_ASLI.items():
+            for i, k in enumerate(kategori, 1):
+                s = anggota[k][kol]
+                isi.append({"Variabel": nama, "Cluster": f"{i} · {ui.tiny(k)}",
+                            "Rata-rata": s.mean(), "Median": s.median(), "Std. Deviasi": s.std(),
+                            "Minimum": s.min(), "Q1": s.quantile(.25), "Q3": s.quantile(.75),
+                            "Maksimum": s.max()})
+        tabel = pd.DataFrame(isi)
+        st.html(ui.html_table(tabel, index=False,
+                              fmt={c: "{:,.2f}" for c in tabel.columns[2:]}))
+        st.caption("Nilai asli sebelum winsorizing. Rata-rata dan maksimum dipengaruhi nilai "
+                   "ekstrem, sehingga median lebih mewakili nilai tipikal setiap cluster.")
+
+        st.markdown("**Isi cluster**")
+        kolom = [config.COL_KODE, config.COL_SEKTOR, *PROFIL_ASLI.values(),
+                 "Z-PER (sektor)", "Z-PBV (sektor)"]
+        tabs = st.tabs([f"Cluster {i} · {ui.short(k)} ({len(anggota[k])})"
+                        for i, k in enumerate(kategori, 1)])
+        for i, (tab, k) in enumerate(zip(tabs, kategori), 1):
+            with tab:
+                g = anggota[k][kolom]
+                st.html(ui.html_table(g, index=False, height=380, raw_html=False,
+                                      fmt={c: "{:,.2f}" for c in kolom[2:]}))
+                st.download_button("Unduh CSV", g.to_csv(index=False).encode("utf-8"),
+                                   file_name=f"isi_cluster_{i}.csv", mime="text/csv",
+                                   icon=":material/download:", key=f"unduh_cluster_{i}")
 
 
 def _view_kfold(p) -> None:
@@ -345,7 +430,8 @@ def _scatter_k(data: pd.DataFrame, r: compare.KResult) -> go.Figure:
     return ui.style_fig(fig, 470)
 
 def _profil_tabel(r: compare.KResult) -> None:
-    prof = r.profile.copy()
+    prof = r.profile.copy()     # sudah urut skor centroid: rendah -> tinggi
+    prof.index = pd.RangeIndex(1, len(prof) + 1, name="Cluster")
     prof["Label"] = prof["Label"].str.replace("Valuasi Relatif ", "", regex=False)
     ui.table(prof, width="stretch", column_config={
         "Proporsi (%)": st.column_config.NumberColumn(format="%.1f"),
@@ -359,10 +445,10 @@ def _profil_tabel(r: compare.KResult) -> None:
 
 
 def _tab_banding(p) -> None:
-    # Pembanding tetap K = 4: saran mayoritas metrik (Elbow dan DBI); K = 2
-    # dari Silhouette tidak dipakai karena hanya membentuk dua kategori.
-    st.markdown(f"#### K = {K_PEMBANDING} sebagai pembanding")
-    a, b = ui.get_comparison(p.k, K_PEMBANDING)
+    # K = 2 (model utama, Silhouette tertinggi) dibandingkan dengan K = 3, yang
+    # menambahkan kategori Relatif Sedang.
+    st.markdown(f"#### K = {config.K_PEMBANDING} sebagai pembanding")
+    a, b = ui.get_comparison(p.k, config.K_PEMBANDING)
     tabel = compare.metric_table(a, b)
     menang_a = int((tabel["Lebih baik"] == f"K={a.k}").sum())
     menang_b = int((tabel["Lebih baik"] == f"K={b.k}").sum())

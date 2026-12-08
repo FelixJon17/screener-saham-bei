@@ -2,7 +2,7 @@
 views/beranda.py -- Halaman Beranda/Screener (Gambar L6.2)
 
 Spesifikasi Rancangan butir 1: tabel seluruh saham, tampilan visual
-clustering, dan klasifikasi label (undervalue, fair value, overvalue),
+clustering, dan klasifikasi label (undervalue, overvalue),
 dilengkapi filter berdasarkan sektor dan kategori valuasi.
 
 Tata letak mengikuti wireframe: kartu ringkasan hasil clustering, panel
@@ -174,9 +174,9 @@ def _bar_dataset(p) -> None:
 
 
 def _ringkasan(df: pd.DataFrame) -> None:
-    """Kartu Total Saham, Relatif Rendah, Relatif Sedang, Relatif Tinggi."""
+    """Kartu Total Saham, Relatif Rendah, dan Relatif Tinggi."""
     total = max(len(df), 1)
-    ikon = {config.LABEL_LOW: "▼", config.LABEL_MID: "◆", config.LABEL_HIGH: "▲"}
+    ikon = {config.LABEL_LOW: "▼", config.LABEL_HIGH: "▲"}
     cards = [
         "<div class='kpi-card total' style='--c:var(--royal);--bg:rgba(27,44,193,.10)'>"
         "<div class='top'><span class='ic'>Σ</span><span class='lbl'>Total Saham</span></div>"

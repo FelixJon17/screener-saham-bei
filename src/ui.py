@@ -33,10 +33,10 @@ PAGES: dict[str, st.Page] = {}
 # Cache pipeline
 # --------------------------------------------------------------------------
 @st.cache_resource(show_spinner="Menghitung K-Means dan Random Forest…", max_entries=8)
-def _pipeline(path: str, version: float, mode: str) -> PipelineOutput:
+def _pipeline(path: str, version: float, mode: str, k: int) -> PipelineOutput:
     """
     Menghitung hasil langsung dari dataset. Kunci cache: berkas dataset, waktu
-    modifikasinya, dan konfigurasi data; mengganti salah satunya menghitung ulang.
+    modifikasinya, konfigurasi data, dan K; mengganti salah satunya menghitung ulang.
     """
     return pipeline.from_file(path, mode)
 
@@ -51,7 +51,7 @@ def active_set(pribadi: bool = True) -> dataset_store.ActiveSet:
 def get_pipeline(pribadi: bool = True) -> PipelineOutput:
     ds = active_set(pribadi)
     try:
-        return _pipeline(str(ds.path), ds.version, dataset_store.data_mode())
+        return _pipeline(str(ds.path), ds.version, dataset_store.data_mode(), config.K_CLUSTER)
     except (FileNotFoundError, data_loader.SchemaError, ValueError, TypeError) as e:
         st.error(f"Dataset tidak dapat diproses: {e}")
         st.stop()
@@ -68,26 +68,26 @@ def clear_pipeline_cache() -> None:
 def _comparison(path: str, version: float, mode: str, ka: int, kb: int):
     from src import compare
     from src.winsorizer import lower_for
-    p = _pipeline(path, version, mode)
+    p = _pipeline(path, version, mode, ka)
     lower = lower_for(p.data_mode)
     return compare.run_k(p.clu.data, ka, lower), compare.run_k(p.clu.data, kb, lower)
 
 
-def get_comparison(ka: int = 3, kb: int = 4):
+def get_comparison(ka: int = config.K_CLUSTER, kb: int = config.K_PEMBANDING):
     ds = active_set()
     return _comparison(str(ds.path), ds.version, dataset_store.data_mode(), ka, kb)
 
 
 @st.cache_resource(show_spinner="Menjalankan k-fold cross validation…", max_entries=4)
-def _kfold(path: str, version: float, mode: str) -> pd.DataFrame:
+def _kfold(path: str, version: float, mode: str, k: int) -> pd.DataFrame:
     from src import classification
-    return classification.kfold(_pipeline(path, version, mode).clu.data)
+    return classification.kfold(_pipeline(path, version, mode, k).clu.data)
 
 
 def get_kfold() -> pd.DataFrame:
     """Hasil stratified k-fold per fold; kunci cache sama dengan get_pipeline()."""
     ds = active_set()
-    return _kfold(str(ds.path), ds.version, dataset_store.data_mode())
+    return _kfold(str(ds.path), ds.version, dataset_store.data_mode(), config.K_CLUSTER)
 
 
 # --------------------------------------------------------------------------

@@ -63,7 +63,7 @@ def _proba_fig(proba: dict) -> go.Figure:
         text=[f"{v * 100:.1f}%" for v in s.values], textposition="outside",
         hovertemplate="%{y}: %{x:.1f}%<extra></extra>",
     ))
-    fig.update_layout(xaxis=dict(range=[0, 118], title="Probabilitas (%)"),
+    fig.update_layout(xaxis=dict(range=[0, 132], title="Probabilitas (%)"),
                       yaxis=dict(autorange="reversed"), margin=dict(t=6, b=30))
     return ui.horizontal(ui.style_fig(fig, 190, legend=False))
 

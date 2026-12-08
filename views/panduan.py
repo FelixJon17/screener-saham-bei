@@ -15,7 +15,7 @@ LANGKAH = [
     ("Pra-Pemrosesan Data", "Menghilangkan missing value, PER/PBV ≤ 0, membatasi nilai ekstrem di "
                   f"P{config.WINSOR_PERCENTILE}."),
     ("Standardisasi Relatif Sektor", "Standardisi PER dan PBV menjadi Z-score terhadap sektornya."),
-    ("Pengelompokkan Saham", "Perhitungan Model K-Means Clustering dan 3 kategori valuasi relatif."),
+    ("Pengelompokkan Saham", "Perhitungan Model K-Means Clustering dan 2 kategori valuasi relatif."),
     ("Karakterisasi Cluster", "Random Forest menguji apakah ROE dan DER menjelaskan kategori."),
     ("Evaluasi Model", "K-Means (Elbow, Silhouette, & DBI), Random Forest (Confusion Matrix, Feature Importance, "
     "Accuracy, Precision."),
@@ -92,15 +92,17 @@ GLOSARIUM = [
 
 FAQ = {
     "Apakah Relatif Rendah (Undervalue) berarti layak beli?":
-        "Tidak. Undervalue, Fair Value, dan Overvalue adalah label operasional: PER dan PBV "
+        "Tidak. Undervalue dan Overvalue adalah label operasional: PER dan PBV "
         "relatif terhadap rata-rata sektornya, bukan hasil perhitungan nilai intrinsik. "
         "Gunakan sebagai titik awal riset, bukan keputusan akhir.",
     "Mengapa PER tinggi bisa masuk Relatif Rendah?":
         "Pembandingnya adalah sektor sendiri. Di sektor ber-PER tinggi, emiten itu tetap "
         "tergolong murah.",
-    "Apa arti Relatif Sedang (Fair Value)?":
-        "Cluster dengan skor centroid di antara Rendah dan Tinggi. Pada data saat ini "
-        "didominasi emiten dengan PER sangat tinggi tetapi PBV setara sektor.",
+    "Mengapa hanya ada dua kategori?":
+        "Jumlah cluster mengikuti Silhouette Score tertinggi, yaitu K = 2, sehingga saham "
+        "dibagi menjadi Relatif Rendah dan Relatif Tinggi. Hasil dengan tiga kategori "
+        "(K = 3, dengan tambahan Relatif Sedang) dapat dilihat sebagai pembanding di "
+        "Evaluasi Model, bagian Analisis Sensitivitas K.",
     "Mengapa ada emiten yang tidak muncul?":
         "Emiten dengan data kosong, dan (pada data positif) PER/PBV ≤ 0, dikeluarkan. "
         "Pada dataset penelitian, saham FREN tidak dimasukkan dalam perhitungan karena "

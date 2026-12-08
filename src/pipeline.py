@@ -64,6 +64,8 @@ def _build_table(clu: clustering.ClusterResult) -> pd.DataFrame:
             "Cluster", "Kategori", "Silhouette Sampel"]
     out = clu.data[cols].rename(columns={clustering.ZCOLS[0]: "Z-PER (sektor)",
                                          clustering.ZCOLS[1]: "Z-PBV (sektor)"})
+    # Nomor cluster untuk tampilan: 1 = skor centroid terendah (Relatif Rendah), dst.
+    out["Cluster"] = out["Kategori"].map({k: i for i, k in enumerate(config.LABEL_ORDER, 1)})
     return out.sort_values(config.COL_KODE).reset_index(drop=True)
 
 
